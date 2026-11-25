@@ -14,15 +14,17 @@ public class APIClient {
     private static final String BASE_URL = "https://backend-moneyboard2-0.onrender.com/api2";
     private static final String ACCEPT = "application/json, text/plain, */*";
 
-    private final HttpClient client;
-    private final Gson gson;
+    private static HttpClient client;
+    private final Gson gson = new Gson();
 
-    public APIClient() {
-        // Timeout ampi: sul piano gratuito di Render la prima chiamata può richiedere circa un minuto
-        this.client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(30))
-                .build();
-        this.gson = new Gson();
+    private static synchronized HttpClient client() {
+        if (client == null) {
+            // La prima richiesta a Render può richiedere più tempo quando il servizio è inattivo.
+            client = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(30))
+                    .build();
+        }
+        return client;
     }
 
     public Gson getGson() {
@@ -75,7 +77,7 @@ public class APIClient {
     }
 
     private String send(String endpoint, HttpRequest.Builder builder) throws IOException, InterruptedException {
-        HttpResponse<String> response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = client().send(builder.build(), HttpResponse.BodyHandlers.ofString());
         handleError(endpoint, response);
         return response.body();
     }
@@ -93,9 +95,22 @@ public class APIClient {
 
         String body = response.body();
         if (body == null || body.isBlank()) {
-            throw new RuntimeException(messaggioDaStatus(status));
+            throw new ResponseException(status, messaggioDaStatus(status));
         }
-        throw new RuntimeException("Errore HTTP " + status + ": " + body);
+        throw new ResponseException(status, "Errore HTTP " + status + ": " + body);
+    }
+
+    public static final class ResponseException extends RuntimeException {
+        private final int status;
+
+        ResponseException(int status, String message) {
+            super(message);
+            this.status = status;
+        }
+
+        public int status() {
+            return status;
+        }
     }
 
     private String messaggioDaStatus(int status) {

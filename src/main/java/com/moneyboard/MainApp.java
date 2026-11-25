@@ -1,16 +1,14 @@
 package com.moneyboard;
 
-import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import com.moneyboard.Style.Style;
-import com.moneyboard.View.LogInArea;
+import com.moneyboard.View.MoneyBoardWindow;
 
-public class MainApp extends JFrame {
+public class MainApp {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            Style.installModernTheme();
-            JFrame frame = new LogInArea();
-            frame.setVisible(true);
+            Style.install();
+            new MoneyBoardWindow().setVisible(true);
         });
     }
 }
